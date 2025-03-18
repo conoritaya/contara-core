@@ -1,0 +1,278 @@
+{% comment %}
+  Featured Product Section with Performance Optimizations
+  - Uses responsive images with WebP support
+  - Displays product metafields
+  - Includes lazy loading
+  - Uses IntersectionObserver for JS initialization
+{% endcomment %}
+
+<section
+  id="featured-product-{{ section.id }}"
+  class="featured-product section-padding"
+  data-section-id="{{ section.id }}"
+  data-section-type="featured-product"
+>
+  <div class="container">
+    {% if section.settings.title != blank %}
+      <h2 class="section-title text-center mb-8">{{ section.settings.title }}</h2>
+    {% endif %}
+    
+    {%- assign product = all_products[section.settings.product] -%}
+    
+    {% if product != blank %}
+      <div class="featured-product__wrapper grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="featured-product__media">
+          {% if product.featured_media != blank %}
+            {% render 'responsive-image',
+              image: product.featured_media.preview_image,
+              alt: product.featured_media.alt | default: product.title,
+              sizes: "(max-width: 768px) 100vw, 50vw",
+              class: "featured-product__image",
+              priority: true
+            %}
+          {% endif %}
+          
+          {% if product.media.size > 1 %}
+            <div class="featured-product__thumbnails grid grid-cols-4 gap-2 mt-4">
+              {% for media in product.media limit: 4 %}
+                <button 
+                  class="featured-product__thumbnail-button"
+                  data-media-id="{{ media.id }}"
+                  {% if forloop.first %}aria-current="true"{% endif %}
+                >
+                  {% render 'responsive-image',
+                    image: media.preview_image,
+                    alt: media.alt | default: product.title,
+                    sizes: "80px",
+                    class: "featured-product__thumbnail-image",
+                    priority: false
+                  %}
+                </button>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+        
+        <div class="featured-product__details">
+          <div class="featured-product__vendor-wrapper">
+            {% if product.vendor != blank and section.settings.show_vendor %}
+              <span class="featured-product__vendor text-sm text-gray-600 mb-1">{{ product.vendor }}</span>
+            {% endif %}
+          </div>
+          
+          <h1 class="featured-product__title text-2xl font-bold mb-2">{{ product.title }}</h1>
+          
+          <div class="featured-product__price-wrapper mb-4">
+            <span class="featured-product__price {% if product.compare_at_price > product.price %}on-sale{% endif %}">
+              {{ product.price | money }}
+            </span>
+            
+            {% if product.compare_at_price > product.price %}
+              <span class="featured-product__compare-price text-gray-500 line-through ml-2">
+                {{ product.compare_at_price | money }}
+              </span>
+            {% endif %}
+          </div>
+          
+          {% form 'product', product, class: "featured-product__form", id: "featured-product-form-{{ section.id }}" %}
+            {% if product.has_only_default_variant == false %}
+              <div class="featured-product__variants mb-4">
+                <label for="featured-product-select-{{ section.id }}" class="block mb-2 font-medium">
+                  {{ 'products.product.options' | t }}
+                </label>
+                <select 
+                  id="featured-product-select-{{ section.id }}" 
+                  name="id" 
+                  class="w-full p-2 border border-gray-300 rounded"
+                >
+                  {% for variant in product.variants %}
+                    <option 
+                      value="{{ variant.id }}" 
+                      {% if variant == product.selected_or_first_available_variant %}selected="selected"{% endif %}
+                    >
+                      {{ variant.title }} - {{ variant.price | money }}
+                    </option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% else %}
+              <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+            {% endif %}
+            
+            <div class="featured-product__quantity mb-4">
+              <label for="featured-product-quantity-{{ section.id }}" class="block mb-2 font-medium">
+                {{ 'products.product.quantity' | t }}
+              </label>
+              <input 
+                id="featured-product-quantity-{{ section.id }}" 
+                type="number" 
+                name="quantity" 
+                value="1" 
+                min="1" 
+                class="w-24 p-2 border border-gray-300 rounded"
+              >
+            </div>
+            
+            <button 
+              type="submit" 
+              name="add" 
+              class="featured-product__add-to-cart w-full py-3 px-6 bg-primary text-white font-medium rounded hover:bg-primary-dark transition-colors mb-4"
+              {% if product.available == false %}disabled{% endif %}
+            >
+              {% if product.available %}
+                {{ 'products.product.add_to_cart' | t }}
+              {% else %}
+                {{ 'products.product.sold_out' | t }}
+              {% endif %}
+            </button>
+          {% endform %}
+          
+          {% if product.description != blank %}
+            <div class="featured-product__description prose mb-6">
+              {{ product.description | truncatewords: 30 }}
+              
+              {% if product.description.size > 240 %}
+                <a href="{{ product.url }}" class="text-primary hover:underline">
+                  {{ 'products.product.view_full_details' | t }}
+                </a>
+              {% endif %}
+            </div>
+          {% endif %}
+          
+          {% comment %} Metafields Display {% endcomment %}
+          <div class="featured-product__metafields mt-6 space-y-4">
+            {% if product.metafields.custom.specifications != blank %}
+              <div class="featured-product__specifications">
+                <h3 class="text-lg font-medium mb-2">{{ 'products.product.specifications' | t }}</h3>
+                <div class="prose prose-sm">
+                  {{ product.metafields.custom.specifications }}
+                </div>
+              </div>
+            {% endif %}
+            
+            {% if product.metafields.custom.features != blank %}
+              <div class="featured-product__features">
+                <h3 class="text-lg font-medium mb-2">{{ 'products.product.features' | t }}</h3>
+                <ul class="list-disc pl-5 prose prose-sm">
+                  {% for feature in product.metafields.custom.features %}
+                    <li>{{ feature }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+            
+            {% if product.metafields.custom.material != blank %}
+              <div class="featured-product__material">
+                <h3 class="text-lg font-medium mb-2">{{ 'products.product.material' | t }}</h3>
+                <p>{{ product.metafields.custom.material }}</p>
+                
+                {% if product.metafields.custom.material_info != blank %}
+                  <a href="{{ product.metafields.custom.material_info.url }}" class="text-primary hover:underline text-sm">
+                    {{ 'products.product.learn_more_about_material' | t }}
+                  </a>
+                {% endif %}
+              </div>
+            {% endif %}
+            
+            {% if product.metafields.custom.shipping_info != blank %}
+              <div class="featured-product__shipping">
+                <h3 class="text-lg font-medium mb-2">{{ 'products.product.shipping_info' | t }}</h3>
+                <div class="prose prose-sm">
+                  {{ product.metafields.custom.shipping_info }}
+                </div>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="featured-product__empty text-center py-12">
+        <p>{{ 'products.product.no_product_selected' | t }}</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if product != blank %}
+  <script defer>
+    document.addEventListener('DOMContentLoaded', () => {
+      const sectionId = {{ section.id | json }};
+      const featuredProductSection = document.getElementById(`featured-product-${sectionId}`);
+      
+      if (featuredProductSection) {
+        // Only initialize when the section is visible using IntersectionObserver
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              initializeFeaturedProduct(featuredProductSection);
+              observer.unobserve(entry.target);
+            }
+          });
+        });
+        
+        observer.observe(featuredProductSection);
+      }
+    });
+    
+    function initializeFeaturedProduct(section) {
+      const thumbnailButtons = section.querySelectorAll('.featured-product__thumbnail-button');
+      const featuredImage = section.querySelector('.featured-product__image');
+      
+      if (thumbnailButtons.length > 0 && featuredImage) {
+        thumbnailButtons.forEach(button => {
+          button.addEventListener('click', () => {
+            const mediaId = button.dataset.mediaId;
+            const product = {{ product | json }};
+            
+            // Find the media with matching ID
+            const media = product.media.find(m => m.id.toString() === mediaId);
+            
+            if (media) {
+              // Update main image
+              featuredImage.src = media.preview_image.src;
+              featuredImage.srcset = '';
+              featuredImage.alt = media.alt || product.title;
+              
+              // Update aria-current attribute
+              thumbnailButtons.forEach(btn => btn.setAttribute('aria-current', 'false'));
+              button.setAttribute('aria-current', 'true');
+            }
+          });
+        });
+      }
+    }
+  </script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Featured Product",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "default": "Featured Product"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show vendor",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured Product",
+      "category": "Product"
+    }
+  ]
+}
+{% endschema %} 

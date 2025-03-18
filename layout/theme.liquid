@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="{{ request.locale.iso_code }}">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="{{ settings.color_primary }}">
+  <link rel="canonical" href="{{ canonical_url }}">
+
+  {%- if settings.favicon != blank -%}
+    <link rel="shortcut icon" href="{{ settings.favicon | img_url: '32x32' }}" type="image/png">
+  {%- endif -%}
+
+  <title>
+    {{ page_title }}{% if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif %}{% if current_page != 1 %} &ndash; Page {{ current_page }}{% endif %}{% unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless %}
+  </title>
+
+  {% if page_description %}
+    <meta name="description" content="{{ page_description | escape }}">
+  {% endif %}
+
+  <!-- Resource hints for performance -->
+  <link rel="preconnect" href="https://cdn.shopify.com" crossorigin>
+  <link rel="preload" href="{{ 'critical.css' | asset_url }}" as="style">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://ajax.googleapis.com">
+
+  <!-- header hook for Shopify plugins -->
+  {{ content_for_header }}
+
+  <!-- Critical CSS -->
+  <style>
+    {% render 'critical-css' %}
+  </style>
+
+  <!-- Async CSS loading -->
+  <link rel="preload" href="{{ 'main.css' | asset_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="{{ 'main.css' | asset_url }}"></noscript>
+
+  <!-- Preload fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Scripts -->
+  <!-- Core scripts loaded with high priority -->
+  <script src="{{ 'core.js' | asset_url }}" defer></script>
+  
+  <!-- Page-specific scripts loaded based on template -->
+  {% if template.name == 'product' %}
+    <script src="{{ 'product.js' | asset_url }}" defer></script>
+  {% elsif template.name == 'collection' %}
+    <script src="{{ 'collection.js' | asset_url }}" defer></script>
+  {% endif %}
+  
+  <!-- Web Vitals Monitoring -->
+  <script>
+    addEventListener('DOMContentLoaded', function() {
+      // Only run in production
+      if (window.location.hostname !== 'localhost') {
+        // Import the web-vitals library
+        import('https://unpkg.com/web-vitals?module').then(({getLCP, getFID, getCLS}) => {
+          function sendToAnalytics(metric) {
+            console.log(metric.name, metric.value);
+            // Send to your analytics platform
+          }
+          
+          getLCP(sendToAnalytics);
+          getFID(sendToAnalytics);
+          getCLS(sendToAnalytics);
+        });
+      }
+    });
+  </script>
+</head>
+
+<body class="flex flex-col min-h-screen">
+  <div class="announcement-bar bg-primary text-white text-center py-2">
+    {% if section.settings.announcement_text != blank %}
+      <p class="text-sm">{{ section.settings.announcement_text }}</p>
+    {% endif %}
+  </div>
+  
+  <header class="site-header border-b">
+    <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="site-header__logo">
+        {% if template.name == 'index' %}
+          <h1 class="text-2xl font-bold">
+            <a href="/">{{ shop.name }}</a>
+          </h1>
+        {% else %}
+          <div class="text-2xl font-bold">
+            <a href="/">{{ shop.name }}</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <nav class="site-header__nav hidden md:block">
+        <ul class="flex space-x-6">
+          {% for link in linklists.main-menu.links %}
+            <li>
+              <a href="{{ link.url }}" class="text-gray-800 hover:text-primary">{{ link.title }}</a>
+            </li>
+          {% endfor %}
+        </ul>
+      </nav>
+
+      <div class="site-header__icons flex items-center space-x-4">
+        <a href="/search" class="text-gray-800 hover:text-primary">
+          <!-- Search icon SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </a>
+        <a href="/account" class="text-gray-800 hover:text-primary">
+          <!-- Account icon SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </a>
+        <a href="/cart" class="text-gray-800 hover:text-primary relative">
+          <!-- Cart icon SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span 
+            x-data="{ count: {{ cart.item_count }} }" 
+            x-text="count" 
+            class="absolute -top-2 -right-2 bg-accent text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center"
+          >
+            {{ cart.item_count }}
+          </span>
+        </a>
+        <button 
+          class="text-gray-800 hover:text-primary md:hidden"
+          x-data="{ mobileMenuOpen: false }"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+          aria-label="Toggle menu"
+        >
+          <!-- Menu icon SVG -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main role="main" class="flex-grow">
+    {{ content_for_layout }}
+  </main>
+
+  <footer class="site-footer bg-gray-100 py-12">
+    <div class="container mx-auto px-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div>
+          <h3 class="text-lg font-bold mb-4">{{ shop.name }}</h3>
+          <p class="text-gray-600">{{ shop.description }}</p>
+        </div>
+
+        {% for link in linklists.footer.links %}
+          <div>
+            <h3 class="text-lg font-bold mb-4">{{ link.title }}</h3>
+            {% if link.links.size > 0 %}
+              <ul class="space-y-2">
+                {% for childlink in link.links %}
+                  <li>
+                    <a href="{{ childlink.url }}" class="text-gray-600 hover:text-primary">{{ childlink.title }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endfor %}
+
+        <div>
+          <h3 class="text-lg font-bold mb-4">Newsletter</h3>
+          <p class="text-gray-600 mb-4">Subscribe to get special offers, free giveaways, and once-in-a-lifetime deals.</p>
+          <form action="/contact#contact_form" method="post" class="flex">
+            <input type="email" name="contact[email]" class="border p-2 flex-grow" placeholder="Your email" required>
+            <button type="submit" class="bg-primary text-white p-2">Subscribe</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="mt-8 pt-8 border-t border-gray-200 text-center text-gray-600">
+        <p>&copy; {{ 'now' | date: "%Y" }} {{ shop.name }}. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+  
+  <!-- Load non-critical third-party scripts -->
+  <script>
+    window.addEventListener('load', function() {
+      // Create script elements for third-party scripts after page load
+      setTimeout(function() {
+        // Add any third-party scripts that aren't critical for initial page load
+        {% if settings.enable_analytics %}
+          const analyticsScript = document.createElement('script');
+          analyticsScript.src = "{{ 'analytics.js' | asset_url }}";
+          document.body.appendChild(analyticsScript);
+        {% endif %}
+      }, 2000); // Delay by 2 seconds after page load
+    });
+  </script>
+</body>
+</html> 

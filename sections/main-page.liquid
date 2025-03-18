@@ -1,0 +1,38 @@
+{% comment %}
+  Main page section - displays page content
+{% endcomment %}
+
+<div class="page py-12">
+  <div class="container mx-auto px-4 {% if section.settings.narrow_content %}max-w-3xl{% endif %}">
+    {% if section.settings.show_title %}
+      <h1 class="text-3xl md:text-4xl font-bold mb-8">{{ page.title }}</h1>
+    {% endif %}
+    
+    <div class="page__content prose max-w-none">
+      {{ page.content }}
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Page content",
+  "tag": "section",
+  "class": "page-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_title",
+      "label": "Show page title",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "narrow_content",
+      "label": "Narrow content width",
+      "default": true,
+      "info": "Creates a more readable layout for text-heavy pages"
+    }
+  ]
+}
+{% endschema %} 

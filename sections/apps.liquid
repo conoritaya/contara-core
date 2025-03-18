@@ -1,0 +1,39 @@
+{% comment %}
+  App integrations section
+  Uses Shopify app blocks for seamless app integration
+{% endcomment %}
+
+<div class="app-blocks {% if section.settings.include_margins %}py-8{% endif %}">
+  <div class="container mx-auto px-4">
+    {% for block in section.blocks %}
+      {% render block %}
+    {% endfor %}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Apps",
+  "tag": "section",
+  "class": "apps-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "include_margins",
+      "label": "Include section spacing",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "@app"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Apps",
+      "category": "Apps"
+    }
+  ]
+}
+{% endschema %} 

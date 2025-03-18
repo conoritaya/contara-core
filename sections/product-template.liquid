@@ -1,0 +1,332 @@
+{% comment %}
+  Product template section
+{% endcomment %}
+
+<div class="product py-12" x-data="{ 
+  selectedVariant: null,
+  selectedOptions: {},
+  quantity: 1,
+  
+  init() {
+    this.setupSelectedVariant();
+    this.setupSelectedOptions();
+  },
+  
+  setupSelectedVariant() {
+    this.selectedVariant = {{ product.selected_or_first_available_variant | json }};
+  },
+  
+  setupSelectedOptions() {
+    {% for option in product.options_with_values %}
+      this.selectedOptions['{{ option.name }}'] = '{{ product.selected_or_first_available_variant.options[forloop.index0] }}';
+    {% endfor %}
+  },
+  
+  updateSelectedVariant() {
+    const selectedValues = Object.values(this.selectedOptions);
+    
+    // Find the variant that matches all selected options
+    const variants = {{ product.variants | json }};
+    const foundVariant = variants.find(variant => {
+      return JSON.stringify(variant.options) === JSON.stringify(selectedValues);
+    });
+    
+    if (foundVariant) {
+      this.selectedVariant = foundVariant;
+      // Update the URL without a page refresh
+      history.replaceState({}, '', '{{ product.url }}?variant=' + foundVariant.id);
+    }
+  },
+  
+  formatMoney(cents) {
+    return '$' + (cents / 100).toFixed(2);
+  }
+}">
+  <div class="container mx-auto px-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+      <!-- Product images -->
+      <div class="product__media-gallery">
+        <div class="product__featured-media-wrapper relative mb-4">
+          <img 
+            x-bind:src="selectedVariant.featured_image ? selectedVariant.featured_image.src : '{{ product.featured_image | img_url: '1000x' }}'"
+            x-bind:alt="selectedVariant.featured_image ? selectedVariant.featured_image.alt : '{{ product.featured_image.alt | escape }}'"
+            width="1000"
+            height="1000"
+            class="w-full h-auto"
+            loading="lazy"
+          >
+        </div>
+        
+        {% if product.images.size > 1 %}
+          <div class="product__thumbnails grid grid-cols-5 gap-2">
+            {% for image in product.images %}
+              <div class="product__thumbnail-item">
+                <img 
+                  src="{{ image | img_url: '200x' }}"
+                  alt="{{ image.alt | escape }}"
+                  width="200"
+                  height="200"
+                  class="w-full h-auto cursor-pointer border hover:border-primary"
+                  loading="lazy"
+                  @click="$refs.featured_image.src = '{{ image | img_url: '1000x' }}'"
+                >
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% comment %} 3D model or video rendering if available {% endcomment %}
+        {% if product.media.size > 0 %}
+          <div class="product__media mt-6">
+            {% for media in product.media %}
+              {% if media.media_type == 'model' %}
+                <div class="product__media-model" data-media-id="{{ media.id }}">
+                  {{ media | model_viewer_tag: 
+                    image_size: '800x',
+                    reveal: 'interaction',
+                    toggleable: true,
+                    data-model-id: media.id,
+                    id: media.id,
+                    loading: 'lazy'
+                  }}
+                </div>
+              {% elsif media.media_type == 'video' or media.media_type == 'external_video' %}
+                <div class="product__media-video" data-media-id="{{ media.id }}">
+                  {{ media | video_tag: 
+                    image_size: '800x',
+                    controls: true,
+                    autoplay: false,
+                    loop: section.settings.enable_video_looping,
+                    muted: true,
+                    playsinline: true,
+                    preload: 'metadata',
+                    classes: 'w-full h-auto'
+                  }}
+                </div>
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+      
+      <!-- Product information -->
+      <div class="product__info">
+        {% if section.settings.show_vendor and product.vendor != blank %}
+          <div class="product__vendor text-sm text-gray-500 mb-1">{{ product.vendor }}</div>
+        {% endif %}
+
+        <h1 class="text-3xl font-bold mb-2">{{ product.title }}</h1>
+        
+        <div class="product__price mb-4">
+          <span class="text-2xl font-medium" x-text="formatMoney(selectedVariant.price)"></span>
+          <span 
+            x-show="selectedVariant.compare_at_price > selectedVariant.price" 
+            class="product-card__price-compare ml-2" 
+            x-text="formatMoney(selectedVariant.compare_at_price)"
+          ></span>
+        </div>
+        
+        {% if product.description != blank %}
+          <div class="product__description prose mb-6">
+            {{ product.description }}
+          </div>
+        {% endif %}
+
+        {% comment %} Metafields - Specifications {% endcomment %}
+        {% if product.metafields.custom.specifications != blank %}
+          <div class="product__specifications mb-6">
+            <h3 class="text-lg font-medium mb-2">Specifications</h3>
+            <div class="prose">
+              {{ product.metafields.custom.specifications }}
+            </div>
+          </div>
+        {% endif %}
+
+        {% comment %} Metafields - Features list {% endcomment %}
+        {% if product.metafields.custom.features.value.size > 0 %}
+          <div class="product__features mb-6">
+            <h3 class="text-lg font-medium mb-2">Features</h3>
+            <ul class="list-disc pl-5 space-y-1">
+              {% for feature in product.metafields.custom.features.value %}
+                <li>{{ feature }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endif %}
+
+        {% comment %} Material metafield with reference to a page {% endcomment %}
+        {% if product.metafields.custom.material != blank %}
+          <div class="product__material mb-6">
+            <div class="flex items-center">
+              <span class="font-medium mr-2">Material:</span>
+              <span>{{ product.metafields.custom.material }}</span>
+              
+              {% if product.metafields.custom.material_info != blank and product.metafields.custom.material_info.type == 'page_reference' %}
+                <a href="{{ product.metafields.custom.material_info.value.url }}" class="ml-2 text-primary text-sm underline">Learn more</a>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        
+        {% if product.variants.size > 1 %}
+          <!-- Variant selectors -->
+          <div class="product__variants mb-6">
+            {% for option in product.options_with_values %}
+              <div class="product__option mb-4">
+                <label class="text-sm font-medium mb-2 block">{{ option.name }}</label>
+                
+                <div class="grid grid-cols-4 gap-2">
+                  {% for value in option.values %}
+                    <button 
+                      class="border py-2 px-4 text-center transition-colors"
+                      x-bind:class="selectedOptions['{{ option.name }}'] === '{{ value }}' ? 'border-primary bg-primary/10' : 'hover:border-gray-400'"
+                      @click="selectedOptions['{{ option.name }}'] = '{{ value }}'; updateSelectedVariant()"
+                    >
+                      {{ value }}
+                    </button>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+        
+        <!-- Quantity selector -->
+        <div class="product__quantity mb-6">
+          <label for="quantity" class="text-sm font-medium mb-2 block">Quantity</label>
+          <div class="flex border w-32">
+            <button 
+              class="p-2" 
+              @click="quantity > 1 ? quantity-- : null"
+            >
+              <span class="sr-only">Decrease quantity</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4"></path>
+              </svg>
+            </button>
+            <input 
+              id="quantity"
+              type="number" 
+              name="quantity"
+              min="1" 
+              x-model.number="quantity" 
+              class="w-full text-center border-x"
+            >
+            <button 
+              class="p-2" 
+              @click="quantity++"
+            >
+              <span class="sr-only">Increase quantity</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Add to cart button -->
+        <button
+          type="button"
+          class="btn btn--primary w-full mb-4"
+          :disabled="!selectedVariant.available"
+          @click="
+            fetch('/cart/add.js', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                id: selectedVariant.id,
+                quantity: quantity
+              })
+            })
+            .then(response => response.json())
+            .then(data => {
+              // Update cart count and show confirmation
+              // You could dispatch a custom event here to update the cart drawer
+              console.warn('Added to cart', data);
+              const event = new CustomEvent('cart:updated', { 
+                detail: { item: data }
+              });
+              window.dispatchEvent(event);
+            })
+            .catch(error => {
+              console.error('Error adding to cart:', error);
+            })
+          "
+        >
+          <span x-show="selectedVariant.available">Add to cart</span>
+          <span x-show="!selectedVariant.available">Sold out</span>
+        </button>
+        
+        <!-- Dynamic checkout button -->
+        {% if section.settings.show_dynamic_checkout %}
+          {{ form | payment_button }}
+        {% endif %}
+
+        {% comment %} Metafields - Shipping info {% endcomment %}
+        {% if product.metafields.custom.shipping_info != blank %}
+          <div class="product__shipping-info mt-6 p-4 bg-gray-50 rounded text-sm">
+            {{ product.metafields.custom.shipping_info }}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Product",
+  "tag": "section",
+  "class": "product-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_dynamic_checkout",
+      "label": "Show dynamic checkout button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_quantity_selector",
+      "label": "Show quantity selector",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_vendor",
+      "label": "Show vendor",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_zoom",
+      "label": "Enable image zoom",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "thumbnail_position",
+      "label": "Thumbnail position",
+      "options": [
+        {
+          "value": "below",
+          "label": "Below main image"
+        },
+        {
+          "value": "left",
+          "label": "Left of main image"
+        }
+      ],
+      "default": "below"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_video_looping",
+      "label": "Enable video looping",
+      "default": false
+    }
+  ]
+}
+{% endschema %} 

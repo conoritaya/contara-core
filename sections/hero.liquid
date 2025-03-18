@@ -1,0 +1,136 @@
+{% comment %}
+  Hero section for homepage
+{% endcomment %}
+
+<div 
+  class="hero relative overflow-hidden"
+  style="background-color: {{ section.settings.background_color }};"
+>
+  <div class="container mx-auto px-4 py-24 md:py-36 relative z-10">
+    <div class="max-w-2xl">
+      {% if section.settings.heading != blank %}
+        <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 {{ section.settings.text_color }}">
+          {{ section.settings.heading }}
+        </h1>
+      {% endif %}
+
+      {% if section.settings.subheading != blank %}
+        <div class="text-xl md:text-2xl mb-8 {{ section.settings.text_color }}">
+          {{ section.settings.subheading }}
+        </div>
+      {% endif %}
+
+      {% if section.settings.button_text != blank and section.settings.button_link != blank %}
+        <a href="{{ section.settings.button_link }}" class="btn btn--{{ section.settings.button_style }}">
+          {{ section.settings.button_text }}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if section.settings.image != blank %}
+    <div class="absolute inset-0 w-full h-full opacity-{{ section.settings.image_opacity }}">
+      {{ section.settings.image | image_url: width: 1800 | image_tag: 
+          loading: 'lazy',
+          class: 'w-full h-full object-cover',
+          alt: section.settings.image.alt | escape
+      }}
+    </div>
+  {% endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Hero",
+  "tag": "section",
+  "class": "hero-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Welcome to our store"
+    },
+    {
+      "type": "richtext",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "<p>Discover our collection of premium products.</p>"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Background image"
+    },
+    {
+      "type": "range",
+      "id": "image_opacity",
+      "min": 10,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "label": "Image opacity",
+      "default": 50
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#f5f5f5"
+    },
+    {
+      "type": "select",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "text-gray-800",
+      "options": [
+        {
+          "value": "text-gray-800",
+          "label": "Dark"
+        },
+        {
+          "value": "text-white",
+          "label": "Light"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "id": "button_text",
+      "label": "Button text",
+      "default": "Shop Now"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "Button link"
+    },
+    {
+      "type": "select",
+      "id": "button_style",
+      "label": "Button style",
+      "default": "primary",
+      "options": [
+        {
+          "value": "primary",
+          "label": "Primary"
+        },
+        {
+          "value": "secondary",
+          "label": "Secondary"
+        },
+        {
+          "value": "outline",
+          "label": "Outline"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Hero",
+      "category": "Image"
+    }
+  ]
+}
+{% endschema %} 

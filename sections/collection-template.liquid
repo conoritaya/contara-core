@@ -1,0 +1,326 @@
+{% comment %}
+  Collection template section
+{% endcomment %}
+
+<div 
+  class="collection py-12"
+  x-data="{
+    activeFilters: {},
+    activeSortBy: '{{ collection.sort_by | default: collection.default_sort_by }}',
+    showFilters: false,
+    
+    toggleFilter(group, value) {
+      if (!this.activeFilters[group]) {
+        this.activeFilters[group] = [];
+      }
+      
+      const index = this.activeFilters[group].indexOf(value);
+      if (index === -1) {
+        this.activeFilters[group].push(value);
+      } else {
+        this.activeFilters[group].splice(index, 1);
+      }
+    },
+    
+    isFilterActive(group, value) {
+      return this.activeFilters[group] && this.activeFilters[group].includes(value);
+    },
+    
+    clearFilters() {
+      this.activeFilters = {};
+    }
+  }"
+>
+  <div class="container mx-auto px-4">
+    <div class="flex flex-col md:flex-row gap-8">
+      <!-- Filters sidebar on desktop, overlay on mobile -->
+      <div 
+        class="collection__filters-wrapper transition-transform duration-300 overflow-auto md:max-w-xs w-full bg-white md:bg-transparent md:static md:translate-x-0"
+        :class="showFilters ? 'fixed inset-0 z-50 pt-16 translate-x-0' : 'fixed inset-0 z-50 pt-16 -translate-x-full'"
+      >
+        <div class="md:hidden flex justify-between p-4 border-b">
+          <span class="font-medium">Filters</span>
+          <button @click="showFilters = false" class="p-1">
+            <span class="sr-only">Close filters</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <div class="p-4 md:p-0">
+          <div class="flex justify-between mb-4 items-center">
+            <h2 class="text-lg font-medium">Filters</h2>
+            <button @click="clearFilters" class="text-sm text-primary">Clear all</button>
+          </div>
+          
+          {% for filter in collection.filters %}
+            <div class="collection__filter mb-6">
+              <div class="collection__filter-header flex justify-between items-center mb-3">
+                <button 
+                  class="text-base font-medium flex-grow text-left"
+                  x-data="{ open: true }"
+                  @click="open = !open"
+                >
+                  {{ filter.label }}
+                  <svg class="w-4 h-4 inline-block transition-transform duration-200" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                  </svg>
+                </button>
+              </div>
+              
+              <div class="collection__filter-values space-y-2" x-data="{ open: true }" x-show="open">
+                {% case filter.type %}
+                  {% when 'list' %}
+                    {% for filter_value in filter.values %}
+                      <div class="flex items-center">
+                        <input 
+                          type="checkbox" 
+                          id="filter-{{ filter.label | handleize }}-{{ filter_value.label | handleize }}"
+                          class="form-checkbox h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+                          @click="toggleFilter('{{ filter.label | handleize }}', '{{ filter_value.value | handleize }}')"
+                          :checked="isFilterActive('{{ filter.label | handleize }}', '{{ filter_value.value | handleize }}')"
+                        >
+                        <label for="filter-{{ filter.label | handleize }}-{{ filter_value.label | handleize }}" class="ml-2 text-sm text-gray-700">
+                          {{ filter_value.label }} ({{ filter_value.count }})
+                        </label>
+                      </div>
+                    {% endfor %}
+                  {% when 'price_range' %}
+                    <!-- Price range filter implementation -->
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label for="price-min" class="text-sm text-gray-500 mb-1 block">Min</label>
+                        <input 
+                          type="number" 
+                          id="price-min" 
+                          class="border p-2 w-full"
+                          min="0"
+                        >
+                      </div>
+                      <div>
+                        <label for="price-max" class="text-sm text-gray-500 mb-1 block">Max</label>
+                        <input 
+                          type="number" 
+                          id="price-max" 
+                          class="border p-2 w-full"
+                          min="0"
+                        >
+                      </div>
+                    </div>
+                    <button class="mt-2 p-2 bg-gray-100 text-sm w-full hover:bg-gray-200">Apply</button>
+                {% endcase %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      
+      <!-- Products area -->
+      <div class="collection__products flex-1">
+        <!-- Collection info -->
+        <div class="collection__header mb-8">
+          {% unless section.settings.hide_collection_info %}
+            <h1 class="text-3xl font-bold mb-4">{{ collection.title }}</h1>
+            
+            {% if collection.description != blank %}
+              <div class="collection__description prose max-w-none mb-6">
+                {{ collection.description }}
+              </div>
+            {% endif %}
+          {% endunless %}
+          
+          <!-- Mobile filter button and sort -->
+          <div class="flex justify-between items-center mb-4">
+            <button 
+              class="md:hidden flex items-center p-2 border rounded"
+              @click="showFilters = true"
+            >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+              </svg>
+              <span>Filter</span>
+            </button>
+            
+            <div class="flex items-center">
+              <label for="sort-by" class="mr-2 text-sm hidden md:inline">Sort by:</label>
+              <select 
+                id="sort-by" 
+                class="border p-2 rounded"
+                x-model="activeSortBy"
+                @change="window.location.search = '?sort_by=' + activeSortBy"
+              >
+                <option value="manual">Featured</option>
+                <option value="best-selling">Best selling</option>
+                <option value="title-ascending">Alphabetically, A-Z</option>
+                <option value="title-descending">Alphabetically, Z-A</option>
+                <option value="price-ascending">Price, low to high</option>
+                <option value="price-descending">Price, high to low</option>
+                <option value="created-ascending">Date, old to new</option>
+                <option value="created-descending">Date, new to old</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Products grid -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+          {% for product in collection.products %}
+            <div class="product-card">
+              <div class="product-card__image-wrapper">
+                <a href="{{ product.url }}">
+                  {% if product.featured_image != blank %}
+                    <img 
+                      src="{{ product.featured_image | img_url: '500x' }}"
+                      alt="{{ product.featured_image.alt | escape }}"
+                      width="500"
+                      height="500"
+                      class="product-card__image object-cover"
+                      loading="lazy"
+                    >
+                  {% else %}
+                    {{ 'product-1' | placeholder_svg_tag: 'product-card__image w-full h-auto' }}
+                  {% endif %}
+                </a>
+                
+                <div class="product-card__tags">
+                  {% if product.compare_at_price > product.price %}
+                    <span class="product-card__tag product-card__tag--sale">Sale</span>
+                  {% endif %}
+                  
+                  {% if product.available == false %}
+                    <span class="product-card__tag product-card__tag--sold-out">Sold out</span>
+                  {% endif %}
+                </div>
+              </div>
+              
+              <div class="product-card__content">
+                <h3 class="product-card__title">
+                  <a href="{{ product.url }}">{{ product.title }}</a>
+                </h3>
+                
+                <div class="product-card__price">
+                  {% if product.compare_at_price > product.price %}
+                    <span class="product-card__price-compare">{{ product.compare_at_price | money }}</span>
+                  {% endif %}
+                  <span>{{ product.price | money }}</span>
+                </div>
+              </div>
+            </div>
+          {% else %}
+            <div class="col-span-full text-center py-12">
+              <p class="text-lg mb-4">No products found</p>
+              <a href="/collections/all" class="btn btn--primary">Browse all products</a>
+            </div>
+          {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if paginate.pages > 1 %}
+          <div class="collection__pagination flex justify-center mt-12">
+            <nav class="flex items-center space-x-2" role="navigation" aria-label="Pagination">
+              {% if paginate.previous %}
+                <a href="{{ paginate.previous.url }}" class="px-4 py-2 border rounded hover:bg-gray-100">
+                  <span class="sr-only">Previous page</span>
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                  </svg>
+                </a>
+              {% endif %}
+              
+              {% for part in paginate.parts %}
+                {% if part.is_link %}
+                  <a href="{{ part.url }}" class="px-4 py-2 border rounded hover:bg-gray-100">{{ part.title }}</a>
+                {% else %}
+                  <span class="px-4 py-2 border rounded bg-primary text-white">{{ part.title }}</span>
+                {% endif %}
+              {% endfor %}
+              
+              {% if paginate.next %}
+                <a href="{{ paginate.next.url }}" class="px-4 py-2 border rounded hover:bg-gray-100">
+                  <span class="sr-only">Next page</span>
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                  </svg>
+                </a>
+              {% endif %}
+            </nav>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Collection",
+  "tag": "section",
+  "class": "collection-section",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "hide_collection_info",
+      "label": "Hide collection title and description",
+      "default": false
+    },
+    {
+      "type": "range",
+      "id": "products_per_page",
+      "min": 8,
+      "max": 48,
+      "step": 4,
+      "label": "Products per page",
+      "default": 24
+    },
+    {
+      "type": "select",
+      "id": "products_columns_desktop",
+      "label": "Products columns (desktop)",
+      "options": [
+        {
+          "value": "2",
+          "label": "2 columns"
+        },
+        {
+          "value": "3",
+          "label": "3 columns"
+        },
+        {
+          "value": "4",
+          "label": "4 columns"
+        }
+      ],
+      "default": "4"
+    },
+    {
+      "type": "select",
+      "id": "products_columns_mobile",
+      "label": "Products columns (mobile)",
+      "options": [
+        {
+          "value": "1",
+          "label": "1 column"
+        },
+        {
+          "value": "2",
+          "label": "2 columns"
+        }
+      ],
+      "default": "2"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_filters",
+      "label": "Show filters",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_sort",
+      "label": "Show sort options",
+      "default": true
+    }
+  ]
+}
+{% endschema %} 

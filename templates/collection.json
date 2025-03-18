@@ -1,0 +1,31 @@
+{
+  "name": "Collection page",
+  "sections": {
+    "header": {
+      "type": "collection-header",
+      "settings": {
+        "show_collection_image": true,
+        "show_breadcrumbs": true,
+        "show_title": true,
+        "show_description": true,
+        "background_color": "#f9fafb",
+        "text_color": "text-gray-800"
+      }
+    },
+    "main": {
+      "type": "collection-template",
+      "settings": {
+        "hide_collection_info": true,
+        "products_per_page": 24,
+        "products_columns_desktop": "4",
+        "products_columns_mobile": "2",
+        "show_filters": true,
+        "show_sort": true
+      }
+    }
+  },
+  "order": [
+    "header",
+    "main"
+  ]
+} 

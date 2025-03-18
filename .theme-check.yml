@@ -1,0 +1,37 @@
+root: .
+
+ignore:
+  - node_modules/**/*
+  - assets/main.js
+  - assets/main.css
+
+include_categories:
+  - liquid
+  - translation
+  - performance
+  - html
+  - json
+  - accessibility
+
+exclude_categories:
+  - node
+
+config:
+  CheckJsonFormat:
+    enabled: true
+  CheckSectionSyntax:
+    enabled: true
+  CheapestJsRenderMethod:
+    enabled: true
+  LargeScreenshot:
+    enabled: true
+  PageRenderingPerformance:
+    enabled: true
+  RemoteAsset:
+    enabled: true
+  DeprecatedGlobalAppBlockType:
+    enabled: true
+  StyleTagInHead:
+    enabled: true
+  ScriptTagHardcodedUrl:
+    enabled: true 

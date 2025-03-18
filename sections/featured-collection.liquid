@@ -1,0 +1,114 @@
+{% comment %}
+  Featured collection section
+{% endcomment %}
+
+<div class="featured-collection py-12">
+  <div class="container mx-auto px-4">
+    {% if section.settings.title != blank %}
+      <h2 class="text-2xl md:text-3xl font-bold mb-8 text-center">{{ section.settings.title }}</h2>
+    {% endif %}
+
+    {% assign collection = collections[section.settings.collection] %}
+    {% assign product_limit = section.settings.products_to_show %}
+
+    {% if collection != blank and collection.products.size > 0 %}
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+        {% for product in collection.products limit: product_limit %}
+          <div class="product-card">
+            <div class="product-card__image-wrapper">
+              <a href="{{ product.url | within: collection }}">
+                {% if product.featured_image != blank %}
+                  <img 
+                    src="{{ product.featured_image | img_url: '500x' }}"
+                    alt="{{ product.featured_image.alt | escape }}"
+                    width="500"
+                    height="500"
+                    class="product-card__image object-cover"
+                    loading="lazy"
+                  >
+                {% else %}
+                  {{ 'product-1' | placeholder_svg_tag: 'product-card__image w-full h-auto' }}
+                {% endif %}
+              </a>
+              
+              <div class="product-card__tags">
+                {% if product.compare_at_price > product.price %}
+                  <span class="product-card__tag product-card__tag--sale">Sale</span>
+                {% endif %}
+                
+                {% if product.available == false %}
+                  <span class="product-card__tag product-card__tag--sold-out">Sold out</span>
+                {% endif %}
+              </div>
+            </div>
+            
+            <div class="product-card__content">
+              <h3 class="product-card__title">
+                <a href="{{ product.url | within: collection }}">{{ product.title }}</a>
+              </h3>
+              
+              <div class="product-card__price">
+                {% if product.compare_at_price > product.price %}
+                  <span class="product-card__price-compare">{{ product.compare_at_price | money }}</span>
+                {% endif %}
+                <span>{{ product.price | money }}</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if section.settings.show_view_all and section.settings.collection != blank %}
+        <div class="text-center mt-8">
+          <a href="{{ collection.url }}" class="btn btn--primary">View all</a>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="text-center">
+        <p class="text-lg mb-4">Select a collection to display products</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Featured collection",
+  "tag": "section",
+  "class": "featured-collection-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Heading",
+      "default": "Featured Collection"
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Collection"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "min": 4,
+      "max": 12,
+      "step": 4,
+      "default": 4,
+      "label": "Products to show"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "Show 'View all' button",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "Featured collection",
+      "category": "Collection"
+    }
+  ]
+}
+{% endschema %} 

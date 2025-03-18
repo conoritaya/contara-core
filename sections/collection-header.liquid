@@ -1,0 +1,202 @@
+{% comment %}
+  Collection header section
+{% endcomment %}
+
+<div 
+  class="collection-header relative py-16 md:py-24 overflow-hidden"
+  style="background-color: {{ section.settings.background_color }};"
+>
+  <div class="container mx-auto px-4 relative z-10">
+    {% if section.settings.show_collection_image and collection.image %}
+      <div class="collection-header__image flex justify-center mb-8">
+        <img 
+          src="{{ collection.image | img_url: '1200x' }}"
+          alt="{{ collection.title | escape }}"
+          width="1200"
+          height="400"
+          class="object-cover rounded"
+          loading="lazy"
+        >
+      </div>
+    {% endif %}
+
+    <div class="text-center max-w-3xl mx-auto">
+      {% if section.settings.show_breadcrumbs %}
+        <nav class="breadcrumbs text-sm mb-4 flex flex-wrap justify-center" aria-label="Breadcrumb">
+          <ol class="flex flex-wrap items-center justify-center">
+            <li class="inline-flex items-center">
+              <a href="/" class="text-gray-500 hover:text-primary">Home</a>
+              <span class="mx-2 text-gray-400">/</span>
+            </li>
+            <li class="inline-flex items-center">
+              <a href="/collections" class="text-gray-500 hover:text-primary">Collections</a>
+              <span class="mx-2 text-gray-400">/</span>
+            </li>
+            <li class="inline-flex items-center">
+              <span class="text-gray-800">{{ collection.title }}</span>
+            </li>
+          </ol>
+        </nav>
+      {% endif %}
+
+      {% if section.settings.show_title %}
+        <h1 class="text-4xl md:text-5xl font-bold mb-4 {{ section.settings.text_color }}">
+          {{ collection.title }}
+        </h1>
+      {% endif %}
+
+      {% if section.settings.show_description and collection.description != blank %}
+        <div class="collection-header__description prose mx-auto {{ section.settings.text_color }}">
+          {{ collection.description }}
+        </div>
+      {% endif %}
+
+      {% comment %} Collection metafields {% endcomment %}
+      {% if section.settings.show_featured_text and collection.metafields.custom.featured_text != blank %}
+        <div class="collection-header__featured-text mt-6 text-xl italic {{ section.settings.text_color }}">
+          {{ collection.metafields.custom.featured_text }}
+        </div>
+      {% endif %}
+
+      {% if section.settings.show_seasonal_banner and collection.metafields.custom.seasonal_banner %}
+        <div class="collection-header__seasonal-banner mt-6 py-3 px-6 bg-accent text-white rounded-lg inline-block">
+          {{ collection.metafields.custom.seasonal_banner }}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if section.settings.overlay_image != blank %}
+    <div class="absolute inset-0 w-full h-full opacity-{{ section.settings.overlay_opacity }}">
+      {{ section.settings.overlay_image | image_url: width: 1800 | image_tag: 
+          loading: 'lazy',
+          class: 'w-full h-full object-cover',
+          width: 1800,
+          height: 600,
+          alt: section.settings.overlay_image.alt | escape
+      }}
+    </div>
+  {% endif %}
+
+  {% comment %} Video background from metafield {% endcomment %}
+  {% if section.settings.use_video_background and collection.metafields.custom.background_video.value != blank %}
+    <div class="absolute inset-0 w-full h-full">
+      <video 
+        autoplay muted loop playsinline 
+        class="w-full h-full object-cover"
+        poster="{{ collection.image | img_url: '1800x' }}"
+      >
+        <source src="{{ collection.metafields.custom.background_video.value }}" type="video/mp4">
+      </video>
+      <div class="absolute inset-0 bg-black opacity-40"></div>
+    </div>
+  {% endif %}
+</div>
+
+{% schema %}
+{
+  "name": "Collection header",
+  "tag": "section",
+  "class": "collection-header-section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_collection_image",
+      "label": "Show collection image",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_breadcrumbs",
+      "label": "Show breadcrumbs",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_title",
+      "label": "Show collection title",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Show collection description",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Metafields"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_featured_text",
+      "label": "Show featured text",
+      "info": "Displays the collection's featured_text metafield if available",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_seasonal_banner",
+      "label": "Show seasonal banner",
+      "info": "Displays the collection's seasonal_banner metafield if available",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "use_video_background",
+      "label": "Use video background",
+      "info": "Uses the collection's background_video metafield if available",
+      "default": false
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color",
+      "default": "#f9fafb"
+    },
+    {
+      "type": "select",
+      "id": "text_color",
+      "label": "Text color",
+      "default": "text-gray-800",
+      "options": [
+        {
+          "value": "text-gray-800",
+          "label": "Dark"
+        },
+        {
+          "value": "text-white",
+          "label": "Light"
+        }
+      ]
+    },
+    {
+      "type": "header",
+      "content": "Background overlay"
+    },
+    {
+      "type": "image_picker",
+      "id": "overlay_image",
+      "label": "Overlay image"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "min": 10,
+      "max": 100,
+      "step": 10,
+      "unit": "%",
+      "label": "Overlay opacity",
+      "default": 50
+    }
+  ]
+}
+{% endschema %} 

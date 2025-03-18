@@ -1,0 +1,110 @@
+{% comment %}
+  Responsive Image Snippet with WebP Support and Lazy Loading
+  
+  Usage:
+  {% render 'responsive-image',
+    image: product_image,
+    alt: product.title,
+    sizes: "(max-width: 768px) 100vw, 50vw",
+    class: "product__image",
+    priority: false
+  %}
+
+  Parameters:
+  - image: The image object (required)
+  - alt: Alt text for the image (required)
+  - sizes: The sizes attribute for responsive images (default: "100vw")
+  - class: CSS class(es) to add to the image (optional)
+  - priority: Set to true for above-the-fold images that should not be lazy loaded (default: false)
+{% endcomment %}
+
+{% assign sizes = sizes | default: "100vw" %}
+{% assign priority = priority | default: false %}
+{% assign img_class = class | default: "" %}
+{% assign aspect_ratio = image.aspect_ratio | default: 1 %}
+{% assign placeholder_svg = 'product-' | append: forloop.index | modulo: 6 | append: '.svg' %}
+{% assign image_alt = alt | escape %}
+
+<picture class="responsive-image {% if img_class != blank %}{{ img_class }}{% endif %}">
+  {% if image != blank %}
+    <!-- WebP format -->
+    <source
+      type="image/webp"
+      srcset="
+        {{ image | img_url: '360x' }}&format=webp 360w,
+        {{ image | img_url: '540x' }}&format=webp 540w,
+        {{ image | img_url: '720x' }}&format=webp 720w,
+        {{ image | img_url: '900x' }}&format=webp 900w,
+        {{ image | img_url: '1080x' }}&format=webp 1080w,
+        {{ image | img_url: '1296x' }}&format=webp 1296w,
+        {{ image | img_url: '1512x' }}&format=webp 1512w,
+        {{ image | img_url: '1728x' }}&format=webp 1728w,
+        {{ image | img_url: '1944x' }}&format=webp 1944w,
+        {{ image | img_url: '2160x' }}&format=webp 2160w,
+        {{ image | img_url: '2376x' }}&format=webp 2376w,
+        {{ image | img_url: '2592x' }}&format=webp 2592w
+      "
+      sizes="{{ sizes }}"
+    >
+    
+    <!-- Original format (JPEG/PNG) -->
+    <source
+      srcset="
+        {{ image | img_url: '360x' }} 360w,
+        {{ image | img_url: '540x' }} 540w,
+        {{ image | img_url: '720x' }} 720w,
+        {{ image | img_url: '900x' }} 900w,
+        {{ image | img_url: '1080x' }} 1080w,
+        {{ image | img_url: '1296x' }} 1296w,
+        {{ image | img_url: '1512x' }} 1512w,
+        {{ image | img_url: '1728x' }} 1728w,
+        {{ image | img_url: '1944x' }} 1944w,
+        {{ image | img_url: '2160x' }} 2160w,
+        {{ image | img_url: '2376x' }} 2376w,
+        {{ image | img_url: '2592x' }} 2592w
+      "
+      sizes="{{ sizes }}"
+    >
+    
+    <!-- Fallback image -->
+    <img
+      src="{{ image | img_url: '720x' }}"
+      alt="{{ image_alt }}"
+      width="{{ image.width }}"
+      height="{{ image.height }}"
+      loading="{% if priority %}eager{% else %}lazy{% endif %}"
+      class="responsive-image__img"
+      style="aspect-ratio: {{ aspect_ratio }};"
+      {% unless priority %}
+        decoding="async"
+      {% endunless %}
+    >
+  {% else %}
+    <!-- If no image is available, use a placeholder -->
+    {{ placeholder_svg | placeholder_svg_tag: 'responsive-image__img placeholder-svg' }}
+  {% endif %}
+</picture>
+
+{% unless no_style %}
+<style>
+  .responsive-image {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: auto;
+  }
+  
+  .responsive-image__img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    width: 100%;
+  }
+  
+  @media screen and (min-width: 768px) {
+    .responsive-image__img {
+      object-fit: contain;
+    }
+  }
+</style>
+{% endunless %} 

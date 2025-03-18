@@ -1,0 +1,77 @@
+/* Import Tailwind CSS base styles */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom CSS using BEM methodology where Tailwind isn't sufficient */
+
+/* Base theme styling */
+body {
+  @apply font-sans text-gray-800;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  @apply font-heading;
+}
+
+/* Custom components */
+.btn {
+  @apply inline-block px-4 py-2 rounded font-medium transition-colors duration-200;
+}
+
+.btn--primary {
+  @apply bg-primary text-white hover:bg-primary/90;
+}
+
+.btn--secondary {
+  @apply bg-secondary text-white hover:bg-secondary/90;
+}
+
+.btn--outline {
+  @apply border border-primary text-primary hover:bg-primary hover:text-white;
+}
+
+/* Product card component */
+.product-card {
+  @apply transition-transform duration-200 hover:-translate-y-1;
+}
+
+.product-card__image-wrapper {
+  @apply relative overflow-hidden;
+}
+
+.product-card__image {
+  @apply w-full h-auto transition-transform duration-500 hover:scale-105;
+}
+
+.product-card__tags {
+  @apply absolute top-0 left-0 p-2 z-10;
+}
+
+.product-card__tag {
+  @apply inline-block px-2 py-1 text-xs font-medium text-white mb-1 mr-1;
+}
+
+.product-card__tag--sale {
+  @apply bg-accent;
+}
+
+.product-card__tag--sold-out {
+  @apply bg-gray-700;
+}
+
+.product-card__content {
+  @apply pt-4;
+}
+
+.product-card__title {
+  @apply text-lg font-medium;
+}
+
+.product-card__price {
+  @apply mt-1 text-gray-700;
+}
+
+.product-card__price-compare {
+  @apply line-through text-gray-500 mr-2;
+} 
